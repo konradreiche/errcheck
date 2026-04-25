@@ -262,7 +262,16 @@ type visitor struct {
 // If the call does not include a selector (like if it is a plain "f()" function call)
 // then the final return value will be false.
 func (v *visitor) selectorAndFunc(call *ast.CallExpr) (*ast.SelectorExpr, *types.Func, bool) {
-	sel, ok := call.Fun.(*ast.SelectorExpr)
+	// Unwrap generic instantiation expressions like pkg.Func[T](args).
+	funExpr := call.Fun
+	switch idx := funExpr.(type) {
+	case *ast.IndexExpr:
+		funExpr = idx.X
+	case *ast.IndexListExpr:
+		funExpr = idx.X
+	}
+
+	sel, ok := funExpr.(*ast.SelectorExpr)
 	if !ok {
 		return nil, nil, false
 	}
@@ -420,14 +429,22 @@ func (v *visitor) ignoreCall(call *ast.CallExpr) bool {
 	// Currently only supports simple expressions:
 	//     1. f()
 	//     2. x.y.f()
+	//     3. x.y[T]() or x.y[T1, T2]() (generic instantiation)
 	var id *ast.Ident
-	switch exp := call.Fun.(type) {
+	funExpr := call.Fun
+	switch idx := funExpr.(type) {
+	case *ast.IndexExpr:
+		funExpr = idx.X
+	case *ast.IndexListExpr:
+		funExpr = idx.X
+	}
+	switch exp := funExpr.(type) {
 	case *ast.Ident:
 		id = exp
 	case *ast.SelectorExpr:
 		id = exp.Sel
 	default:
-		// eg: *ast.SliceExpr, *ast.IndexExpr
+		// eg: *ast.SliceExpr
 	}
 
 	if id == nil {

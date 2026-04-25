@@ -11,6 +11,9 @@ import (
 //
 // Note, that they still need to be explicitly copied to Checker.Exclusions.Symbols
 var DefaultExcludedSymbols = []string{
+	// errors
+	"errors.AsType",
+
 	// bytes
 	"(*bytes.Buffer).Write",
 	"(*bytes.Buffer).WriteByte",
